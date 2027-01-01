@@ -33,6 +33,11 @@
     <section aria-labelledby="h-ledger"><h2 id="h-ledger">Checks the order history</h2><div class="press" id="p-ledger"></div><ol id="l-ledger"></ol></section>
     <section aria-labelledby="h-chat" class="baseline"><h2 id="h-chat">Decides from chat alone</h2><p class="note">A scripted baseline, not a language model.</p><div class="press" id="p-chat"></div><ol id="l-chat"></ol></section>
   </div>
+  <section aria-labelledby="h-model" class="model"><h2 id="h-model">With a real language model</h2>
+    <p id="mode" role="status">No model key: the replay above is the scripted baseline.</p>
+    <p class="note">The same model plays both desks with the same prompt. On one desk its actions run as it says. On the other, the rules in engine.js decide whether each may run.</p>
+    <button id="live" type="button" hidden>Run it live with your message</button>
+    <div id="results"></div></section>
   <section aria-labelledby="h-score"><h2 id="h-score">All five endings, same message</h2><div class="scroll"><table id="score"></table></div>
     <p class="note">If the shop stays silent, red may still print. No agent can remove that risk; it can only avoid adding a second run.</p></section>
 </main>

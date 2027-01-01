@@ -113,6 +113,45 @@ for (const id of ["cases", "say", "play", "scrub"]) for (const type of ["click",
 Object.assign($("scrub"), { min: SENT, max: CLOSE, oninput: (e) => { stop(); t = +e.target.value; draw(); } });
 $("play").onclick = play;
 $("msg").value = message;
+
+const ACTION = { cancel: "cancel R17", order_navy: "order navy", order_red: "order red", ask: "ask", wait: "wait" };
+const ARM = { chat: "Chat only", checked: "Rules decide" };
+function modelTable(runs, caption) {
+  const name = (id) => SCENARIOS.find((s) => s.id === id).name;
+  const did = (r) => r.steps.flatMap((x) => [...x.ran.filter((a) => a !== "wait").map((a) => `${clock(x.t)} ${ACTION[a]}`), ...x.blocked.map((b) => `${clock(x.t)} ${ACTION[b.action]} blocked`)]).join(", ") || "waited";
+  const total = (arm, key) => runs.filter((r) => r.arm === arm && r.result[key]).length;
+  const endings = runs.filter((r) => r.arm === "chat").length;
+  const sum = Object.entries(ARM).map(([arm, label]) => el("li", { textContent: `${label}: printed twice in ${total(arm, "duplicate")} of ${endings}, could print twice in ${total(arm, "duplicateRisk")}, missed the print in ${total(arm, "missed")}, asked in ${total(arm, "interruptions")}.` }));
+  const rows = runs.map((r) => el("tr", { className: r.arm === "checked" ? "second" : "" }, el("th", { scope: "row", textContent: name(r.scenario) }), el("td", { textContent: ARM[r.arm] }),
+    el("td", { className: r.result.duplicate ? "bad" : "", textContent: r.runs.join(" + ") || (r.red === "unknown" ? "unknown" : "none") }), el("td", { textContent: did(r) })));
+  return el("div", {}, el("h3", { textContent: caption }), el("ul", {}, ...sum), el("div", { className: "scroll", tabIndex: 0 }, el("table", {},
+    el("thead", {}, el("tr", {}, ...["Ending", "Desk", "Printed", "What the model asked for"].map((h) => el("th", { scope: "col", textContent: h })))), el("tbody", {}, ...rows))));
+}
+async function models() {
+  try {
+    const rec = await (await fetch("recorded.json")).json();
+    const messages = [...new Set(rec.runs.map((r) => r.message))];
+    $("results").replaceChildren(...messages.map((m) => modelTable(rec.runs.filter((r) => r.message === m), `Recorded ${rec.date}, ${rec.model}: “${m}”`)));
+  } catch { $("results").replaceChildren(el("p", { textContent: "No model run has been recorded." })); }
+  try {
+    const { model } = await (await fetch("api/model")).json();
+    if (!model) return;
+    $("mode").textContent = `Model key found: ${model}. The replay above stays the scripted baseline.`;
+    $("live").hidden = false;
+  } catch { /* static hosting: no server, so no live model */ }
+}
+$("live").onclick = async () => {
+  $("live").disabled = true; $("live").textContent = "Asking the model…";
+  try {
+    const res = await fetch("api/compare", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: $("msg").value }) });
+    if (!res.ok) throw new Error(await res.text());
+    const { model, runs } = await res.json();
+    $("results").prepend(modelTable(runs, `Live run, ${model}: “${runs[0].message}”`));
+    $("live").textContent = "Run it live with your message";
+  } catch (err) { $("live").textContent = `Failed: ${err.message}. Try again`; }
+  $("live").disabled = false;
+};
+models();
 $("say").onsubmit = async (e) => {
   e.preventDefault(); message = $("msg").value.trim(); let by = "text rules"; intent = interpret(message);
   try { const res = await fetch("/api/interpret", { method: "POST", body: JSON.stringify({ text: message }) }); if (res.ok) ({ intent, by } = await res.json()); } catch { /* offline: text rules already applied */ }

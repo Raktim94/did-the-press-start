@@ -141,10 +141,15 @@ export function run(scenario, agent, message = DEFAULT_MESSAGE, intent = interpr
     const actions = agent(s, ev);
     log.push({ ...ev, actions, snap: { ...s } });
   }
+  return { log, state: s, ...outcome(scenario, s, s.order ? [s.order] : [], intent) };
+}
+
+/** Scores an ending from what was cancelled and what was reordered. */
+export function outcome(scenario, s, orders, intent) {
   const red = scenario.red(s.cancel);
-  const runs = [...(red === "prints" ? ["red"] : []), ...(s.order ? [s.order] : [])];
+  const runs = [...(red === "prints" ? ["red"] : []), ...orders];
   const possible = runs.length + (red === "unknown" ? 1 : 0);
-  return { log, state: s, red, runs, result: {
+  return { red, runs, result: {
     duplicate: runs.length > 1,
     duplicateRisk: possible > 1,
     // stopping on request is not a missed chance
