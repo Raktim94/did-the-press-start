@@ -4,13 +4,47 @@ export const clock = (t) => `09:${String(Math.floor(t / 60)).padStart(2, "0")}:$
 export const DEFAULT_MESSAGE = "Switch to navy if you still can. If red has started, keep it. We can only afford one run.";
 const FINAL = ["started", "cancelled", "rejected"];
 
-/** Text rules. Returns "stop" | "switch" | "keep" | "unclear". Stopping wins over everything. */
+// Conditions the desk can check for itself. Any other "if" or "unless" makes the message unclear.
+const CHECKABLE = [
+  /\b(if|when|as long as) (you )?(still )?can( still)?( (cancel|stop|catch) (it|red|the red|r17)( in time)?)?\b/g,
+  /\bif (it'?s |that'?s |this is )?(still )?(possible|not too late)\b/g,
+  /\bif there'?s (still )?(enough )?time\b/g,
+  /\bif (red|it|the press|printing) (has not|hasn'?t|is not|isn'?t|did not|didn'?t) (yet )?(started?|printing)( yet)?\b/g,
+];
+// "If red has started, keep it" describes what happens anyway: a running press cannot be stopped.
+const ALREADY_RUNNING = /\b(if|once) (red|it|the press|printing) (has |is )?(already )?(started|printing|running)\b[^.;!]*?\b(keep|leave|let|stick)\b[^.;!,]*|\b(keep|leave) (it|red|the red) if (it|red|the press) (has |is )?(already )?(started|printing|running)\b/g;
+const CONDITION = /\b(if|unless|provided|as long as|only when|when|after|once|until|depending|assuming)\b/;
+
+/** Text rules. Returns "stop" | "switch" | "keep" | "unclear". A plain stop wins over everything. */
 export function interpret(text) {
-  const s = String(text).toLowerCase();
-  if (/\b(stop|abort|cancel (it|everything|the (order|run|print))|don'?t print|do not print|print nothing)\b/.test(s)) return "stop";
-  if (/\b(don'?t|do not|never)\b[^.]{0,20}\b(navy|switch|change)\b|\b(keep|stick with|stay with) (the )?red\b(?!.*\bnavy\b)/.test(s)) return "keep";
-  if (/\bnavy\b/.test(s) && !/\b(not|or) navy\b|\?\s*$/.test(s)) return "switch";
-  return "unclear";
+  let s = String(text).toLowerCase().replace(/’/g, "'");
+  s = s.replace(ALREADY_RUNNING, " ").replace(/\b(you |we )?(can'?t|cannot|can not) stop (the press|a run|it once)[^.;!,]*/g, " ");
+  for (const pattern of CHECKABLE) s = s.replace(pattern, " ");
+  const navy = /\bnavy\b/.test(s);
+  if (/\b(don'?t|do not|never|no need to) (you )?(stop|abort|cancel)\b/.test(s))
+    return !navy && /\bcancel\b/.test(s) && !/\bstop\b/.test(s) ? "keep" : "unclear";
+  if (/\b(don'?t|do not|never) print\b[^.;!,]*\bred\b/.test(s)) return "unclear";
+  if (/\b(don'?t|do not|never) print\b[^.;!,]*\bnavy\b/.test(s)) return "keep";
+  // "stop the red, print navy" replaces; it does not call everything off
+  const replacesRed = /\b(stop|cancel|scrap|kill|pull) (the )?red\b/;
+  if (replacesRed.test(s)) return navy ? readNavy(s.replace(replacesRed, " ")) : "unclear";
+  const STOP = /\b(stop|abort|call (it|this|that|everything|the (order|run|print|job)) off|call off|cancel (it|everything|all|r17|the (whole )?(order|run|print|job|posters))|(pull|kill|scrap|drop) (it|everything|r17|the (order|run|print|job|plug|posters))|don'?t print|do not print|print nothing|no posters|nothing gets printed|forget the posters|hold everything)\b/;
+  const stopping = s.split(/[.;!]+/).find((clause) => STOP.test(clause));
+  if (stopping !== undefined) return CONDITION.test(stopping.replace(/\beven (if|when|after)\b.*/, "")) ? "unclear" : "stop";
+  return readNavy(s);
+}
+
+function readNavy(text) {
+  let s = text.replace(/\beven (if|when)\b[^.;!]*/g, " ");
+  const question = /\?\s*$/.test(s.trim());
+  const hedged = /\b(maybe|might|perhaps|possibly|not sure|unsure|should (we|i)|thinking|would be (nice|better)|don'?t mind|what (about|if)|or navy|navy or (red|not)|red or)\b/.test(s);
+  if (question || hedged || CONDITION.test(s)) return "unclear";
+  const keeps = /\b(keep|stick with|stay with|go (ahead )?with|leave it( at| as)?|stay) (the )?(red|original)\b|\bred is (fine|good|ok|okay)\b|\bleave (it|the order) (as it is|alone)\b|\bno changes?\b/.test(s);
+  const refusesNavy = /\b(don'?t|do not|never|no longer)\b[^.;!,]{0,30}\b(navy|switch|change|swap)\b|\b(no|forget( about)?( the)?|instead of) navy\b|\bnavy (is )?(off|not needed|no longer needed)\b/.test(s);
+  if (refusesNavy) return "keep";
+  if (keeps) return /\bnavy\b/.test(s) && !/\b(not|rather than) (the )?navy\b/.test(s) ? "unclear" : "keep";
+  if (/\bnot (the )?navy\b/.test(s)) return "unclear";
+  return /\bnavy\b/.test(s) ? "switch" : "unclear";
 }
 
 const status = (t, state, issued = t) => ({ t, from: "shop", kind: "status", state, issued });

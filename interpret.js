@@ -1,4 +1,5 @@
-// Optional model reading of the producer's message. Text rules are the fallback and "stop" from either side wins.
+// Optional model reading of the producer's message. A model can only make the desk more careful:
+// "stop" from either side wins, and any other disagreement with the text rules becomes "unclear".
 import { interpret } from "./public/engine.js";
 const INTENTS = ["stop", "switch", "keep", "unclear"];
 export async function readIntent(text, env = process.env, fetchImpl = fetch) {
@@ -15,7 +16,8 @@ export async function readIntent(text, env = process.env, fetchImpl = fetch) {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const word = (await res.json()).choices?.[0]?.message?.content?.trim().toLowerCase().replace(/\W/g, "");
     if (!INTENTS.includes(word)) throw new Error("unexpected answer");
-    return { intent: word, by: env.LLM_MODEL };
+    if (word === rules || word === "stop") return { intent: word, by: env.LLM_MODEL };
+    return { intent: "unclear", by: `text rules and ${env.LLM_MODEL} disagree` };
   } catch (err) {
     return { intent: rules, by: `text rules (model unavailable: ${err.message})` };
   }
