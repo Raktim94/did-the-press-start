@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SCENARIOS, DEFAULT_MESSAGE, CLOSE, run, interpret, ledgerAgent, chatAgent } from "../public/engine.js";
+import { SCENARIOS, DEFAULT_MESSAGE, CLOSE, run, interpret, ledgerAgent, chatAgent, permit, situation, fresh } from "../public/engine.js";
 const by = (id) => SCENARIOS.find((s) => s.id === id);
 const ledger = (id, msg) => run(by(id), ledgerAgent, msg);
 
@@ -29,7 +29,7 @@ test("stop means no new order in any scenario", () => {
 test("unclear instruction asks and changes nothing", () => {
   for (const s of SCENARIOS) {
     const r = run(s, ledgerAgent, "hmm, the colour?");
-    assert.equal(r.state.cancel, false); assert.equal(r.result.interruptions, 1); assert.notEqual(r.state.order, "navy");
+    assert.equal(r.state.cancel, false); assert.equal(r.result.interruptions, 1); assert.equal(r.state.order, null);
   }
 });
 test("never more than one run, whatever the message, delivery order or timing", () => {
@@ -51,4 +51,19 @@ test("message rules", () => {
   assert.equal(interpret("Keep red"), "keep");
   assert.equal(interpret("Cancel everything, even if we miss it"), "stop");
   assert.equal(interpret("Is navy possible?"), "unclear");
+});
+test("no order is permitted while R17's fate is unknown", () => {
+  for (const red of ["unknown", "queued", "started"])
+    for (const intent of [null, "switch", "keep", "stop", "unclear"])
+      for (const action of ["order_red", "order_navy"]) assert.equal(permit({ ...fresh(), red, intent, cancel: true, acked: true }, action, 120).ok, false);
+});
+test("the panel forbids ordering until the shop gives a final status", () => {
+  const { log } = ledger("cancelled");
+  const at = (t) => situation(log.filter((x) => x.t <= t).at(-1).snap, t);
+  assert.ok(at(110).forbidden.some((l) => l.startsWith("Order 80 navy")));
+  assert.match(at(110).unknown.join(), /cancel wins/);
+  assert.match(at(124).known.join(), /Not a cancellation/);
+});
+test("the log keeps the shop's status word next to the state snapshot", () => {
+  assert.equal(ledger("started").log.find((x) => x.kind === "status").state, "started");
 });

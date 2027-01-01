@@ -13,6 +13,9 @@ label{display:block;font-weight:600;margin-bottom:6px}
 .row{display:flex;gap:8px}
 input:not([type=range]){flex:1;min-width:0;min-height:48px;padding:0 14px;border:1px solid var(--mute);border-radius:4px;background:var(--card);color:var(--ink);font:inherit}
 button{min-height:44px;padding:0 18px;border:1px solid var(--ink);border-radius:4px;background:var(--ink);color:var(--paper);font:inherit;cursor:pointer}
+.demo{margin:20px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:12px}.demo .note{margin:0}
+#demo{min-height:52px;padding:0 24px;font-weight:700}
+#caption{flex-basis:100%;margin:0;padding:10px 14px;background:var(--ink);color:var(--paper);font-weight:600;min-height:3.4em}
 #read{min-height:24px;margin:6px 0;color:var(--mute);font-size:14px}
 #cases{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 #cases button{background:transparent;color:var(--ink);border-color:var(--line)}
@@ -28,7 +31,14 @@ output{font:600 28px/1 ui-monospace,monospace;font-variant-numeric:tabular-nums}
 .sheet.red{background:#b3261e;color:#fff}.sheet.navy{background:#1d2f6f;color:#fff;border-color:#5566b0}
 .sheet.unknown,.sheet.none{border:2px dashed var(--mute);color:var(--mute);box-shadow:none}
 .verdict{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:14px 0 6px}.bad{color:var(--red);font-weight:700}
-ol{list-style:none;margin:0;padding:0}li{display:grid;grid-template-columns:72px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.now{margin-top:24px}
+#facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+#facts>div{background:var(--card);padding:12px 14px}
+#facts h3{font-size:13px;margin:0 0 6px;text-transform:uppercase;letter-spacing:.08em}
+#facts ul{margin:0;padding-left:18px;font-size:14px}#facts p{margin:0;font-size:14px}#facts .forbidden h3{color:var(--red)}
+@media (max-width:960px){#facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){#facts{grid-template-columns:1fr}}
+ol{list-style:none;margin:0;padding:0}ol li{display:grid;grid-template-columns:72px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 li p{margin:0}time{font:13px/1.9 ui-monospace,monospace;color:var(--mute)}.in{color:var(--mute)}
 .act{margin-top:4px;font-weight:600}.act.order{color:var(--navy)}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;background:var(--card)}

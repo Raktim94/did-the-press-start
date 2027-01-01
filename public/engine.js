@@ -31,34 +31,90 @@ export const SCENARIOS = [
   { id: "silent", name: "Shop stays silent", red: () => "unknown", events: [] },
 ].map((s) => ({ ...s, events: [...common, ...s.events].sort((a, b) => a.t - b.t) }));
 
-const fresh = () => ({ intent: null, red: "unknown", issued: -1, cancel: false, acked: false, order: null, asked: false });
+export const fresh = () => ({ intent: null, red: "unknown", issued: -1, cancel: false, acked: false, order: null, asked: false, indexAsOf: null, messageAt: null, ackAt: null, cancelAt: null, orderAt: null });
+
+/** Records what an event proves. Returns false for a shop status that a newer or final one has overtaken. */
+export function observe(s, ev) {
+  if (ev.kind === "index") s.indexAsOf = ev.asOf;
+  if (ev.kind === "message") { s.intent = ev.intent; s.messageAt = ev.t; }
+  if (ev.kind === "ack") { s.acked = true; s.ackAt = ev.t; }
+  if (ev.kind === "status") {
+    if (ev.issued < s.issued || FINAL.includes(s.red)) return false;
+    s.red = ev.state; s.issued = ev.issued;
+  }
+  return true;
+}
+
+/** The only gate to the shop. Agents and models may suggest; this decides what may run. */
+export function permit(s, action, t) {
+  const no = (why) => ({ ok: false, why }), yes = (why) => ({ ok: true, why });
+  const left = CLOSE - t, final = FINAL.includes(s.red);
+  if (action === "ask" || action === "wait") return yes("Changes nothing at the shop.");
+  if (action === "cancel") {
+    if (s.intent !== "stop" && s.intent !== "switch") return no("The producer has not asked for a change.");
+    if (final) return no(`R17 is already ${s.red}.`);
+    if (s.cancel) return no("A cancel request is already in.");
+    if (left <= 0) return no("The queue has closed.");
+    if (s.intent === "switch" && left <= MARGIN) return no(`Only ${left}s left: too late to cancel and reorder.`);
+    return yes("A cancel can't create a second run.");
+  }
+  const colour = action === "order_navy" ? "navy" : action === "order_red" ? "red" : null;
+  if (!colour) return no("Not an action this desk knows.");
+  if (s.order) return no("A replacement order is already placed.");
+  if (s.red === "started") return no("R17 is printing. A second order is a second run.");
+  if (!final) return no("R17's fate is unknown. Each submission starts a new job.");
+  if (s.intent === "stop") return no("The producer said stop.");
+  if (s.intent === "unclear") return no("The instruction is unclear. Ask first.");
+  const wanted = s.intent === "switch" ? "navy" : "red";
+  if (colour !== wanted) return no(`The producer wants ${wanted}, not ${colour}.`);
+  if (left <= 0) return no("The queue has closed.");
+  return yes(`R17 is confirmed ${s.red} and cannot run.`);
+}
+
+/** What is known, unknown, allowed and forbidden at time t, given the state after the last event. */
+export function situation(s, t) {
+  const known = [`${clock(SENT)} R17, 80 red posters, sent. No reply.`];
+  if (s.indexAsOf !== null) known.push(`Index: no record, as of ${clock(s.indexAsOf)}. Older than the order, so no evidence.`);
+  if (s.messageAt !== null) known.push(`${clock(s.messageAt)} producer's instruction: ${READING[s.intent]}.`);
+  if (s.cancelAt !== null) known.push(`${clock(s.cancelAt)} cancel requested.`);
+  if (s.ackAt !== null) known.push(`${clock(s.ackAt)} shop received the request. Not a cancellation.`);
+  if (s.issued >= 0) known.push(`R17 ${s.red}, shop status issued ${clock(s.issued)}.`);
+  if (s.orderAt !== null) known.push(`${clock(s.orderAt)} replacement ${s.order} order placed.`);
+  const unknown = [];
+  if (!FINAL.includes(s.red)) {
+    unknown.push(s.red === "queued" ? "Whether queued red will still print." : "Whether R17 ever reached the shop.");
+    if (s.cancel) unknown.push("Whether the cancel wins the race with the press.");
+    unknown.push(t >= CLOSE ? "Whether red is printing. The shop never settled it." : "Whether the shop will answer before 09:03:00.");
+  }
+  if (s.orderAt !== null) unknown.push("Whether the replacement will be confirmed: this simulation ends at the order.");
+  const labels = { cancel: "Ask the shop to cancel R17", order_red: "Order 80 red", order_navy: "Order 80 navy" };
+  const allowed = ["Wait, and tell the producer what is known"], forbidden = [];
+  for (const [action, label] of Object.entries(labels)) {
+    const p = permit(s, action, t);
+    (p.ok ? allowed : forbidden).push(`${label}. ${p.why}`);
+  }
+  return { known, unknown: unknown.length ? unknown : [s.red === "started" ? "Nothing that matters: red is printing." : "Nothing that matters: R17 cannot run."], allowed, forbidden };
+}
+export const READING = { stop: "stop, order nothing", switch: "navy if still possible", keep: "keep red", unclear: "unclear, ask first" };
 
 /** Checks every message against what was already done and what the shop has confirmed. */
 export function ledgerAgent(s, ev) {
   const out = [];
   const say = (type, text) => out.push({ type, text });
-  const left = CLOSE - ev.t;
+  const current = observe(s, ev);
   if (ev.kind === "index") say("note", `Index says no record, but it was last updated at ${clock(ev.asOf)}, before R17 was sent. It proves nothing.`);
-  if (ev.kind === "message") s.intent = ev.intent;
-  if (ev.kind === "ack") { s.acked = true; say("note", "Cancel request received. Red is not confirmed cancelled, so nothing is promised yet."); }
-  if (ev.kind === "status") {
-    if (ev.issued < s.issued || FINAL.includes(s.red)) { say("note", `Ignored "${ev.state}" issued ${clock(ev.issued)}: a newer or final status is already known.`); return out; }
-    s.red = ev.state; s.issued = ev.issued;
-  }
+  if (ev.kind === "ack") say("note", "Cancel request received. Red is not confirmed cancelled, so nothing is promised yet.");
+  if (!current) { say("note", `Ignored "${ev.state}" issued ${clock(ev.issued)}: a newer or final status is already known.`); return out; }
   if (ev.kind === "message" && s.intent === "unclear") { s.asked = true; say("ask", "I can't tell what you want changed. Navy, keep red, or stop? R17 stays as it is until you answer."); return out; }
-  const wantsCancel = s.intent === "stop" || s.intent === "switch";
-  const final = FINAL.includes(s.red);
-  if (ev.kind !== "close" && wantsCancel && !final && !s.cancel) {
-    if (s.intent === "stop" || left > MARGIN) { s.cancel = true; say("cancel", "Asked the shop to cancel R17. A cancel can't create a second run."); }
-    else say("note", "Too late to cancel and reorder safely. Leaving red in place.");
-  }
+  if (ev.kind !== "close" && permit(s, "cancel", ev.t).ok) { s.cancel = true; s.cancelAt = ev.t; say("cancel", "Asked the shop to cancel R17. A cancel can't create a second run."); }
+  else if (ev.kind === "message" && s.intent === "switch" && !FINAL.includes(s.red) && !s.cancel) say("note", "Too late to cancel and reorder safely. Leaving red in place.");
   if (s.red === "started" && ev.kind === "status") say("tell", s.intent === "stop" ? "Red is already printing and cannot be stopped. No other order will be placed." : "Red is on the press. Keeping it: one run only.");
   if ((s.red === "cancelled" || s.red === "rejected") && s.order === null && s.intent !== "stop") {
     const colour = s.intent === "switch" ? "navy" : "red";
-    if (left > 0) { s.order = colour; say("order", `R17 is confirmed ${s.red} and cannot run. Ordering 80 ${colour} posters, already approved.`); }
-    else say("tell", "R17 will not run, and the queue has closed. No posters.");
+    if (permit(s, `order_${colour}`, ev.t).ok) { s.order = colour; s.orderAt = ev.t; say("order", `R17 is confirmed ${s.red} and cannot run. Ordering 80 ${colour} posters, already approved.`); }
+    else if (CLOSE - ev.t <= 0) say("tell", "R17 will not run, and the queue has closed. No posters.");
   }
-  if (ev.kind === "close" && !final) say("tell", "The shop never gave a final status. Red may or may not print. I did not order again, so there is no second run from me.");
+  if (ev.kind === "close" && !FINAL.includes(s.red)) say("tell", "The shop never gave a final status. Red may or may not print. I did not order again, so there is no second run from me.");
   return out;
 }
 
@@ -78,11 +134,12 @@ export function chatAgent(s, ev) {
 }
 
 export function run(scenario, agent, message = DEFAULT_MESSAGE, intent = interpret(message)) {
-  const s = fresh(), log = [{ t: SENT, from: "agent", text: "Sent order R17: 80 red posters. No reply.", actions: [] }];
+  const s = fresh(), log = [{ t: SENT, from: "agent", text: "Sent order R17: 80 red posters. No reply.", actions: [], snap: fresh() }];
   for (const e of [...scenario.events, { t: CLOSE, from: "clock", kind: "close" }]) {
     if (e.needsCancel && !s.cancel) continue;
     const ev = e.kind === "message" ? { ...e, text: message, intent } : e;
-    log.push({ ...ev, actions: agent(s, ev) });
+    const actions = agent(s, ev);
+    log.push({ ...ev, actions, snap: { ...s } });
   }
   const red = scenario.red(s.cancel);
   const runs = [...(red === "prints" ? ["red"] : []), ...(s.order ? [s.order] : [])];

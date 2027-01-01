@@ -1,4 +1,4 @@
-import { SCENARIOS, DEFAULT_MESSAGE, SENT, CLOSE, clock, run, interpret, ledgerAgent, chatAgent } from "./engine.js";
+import { SCENARIOS, DEFAULT_MESSAGE, SENT, CLOSE, clock, run, interpret, ledgerAgent, chatAgent, situation, READING } from "./engine.js";
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(Boolean)); return n; };
 const AGENTS = { ledger: ledgerAgent, chat: chatAgent };
@@ -26,9 +26,19 @@ function press(box, r) {
     el("p", { className: `verdict${done && (r.result.duplicate || r.result.duplicateRisk) ? " bad" : ""}`, textContent: verdict }));
 }
 
+const PANEL = { known: "Known", unknown: "Unknown", allowed: "Allowed now", forbidden: "Forbidden now" };
+function panel() {
+  const s = results.ledger.log.filter((x) => x.t <= t).at(-1).snap;
+  const now = situation(s, t);
+  $("at").textContent = clock(t);
+  $("facts").replaceChildren(...Object.entries(PANEL).map(([key, title]) => el("div", { className: key }, el("h3", { textContent: title }),
+    now[key].length ? el("ul", {}, ...now[key].map((line) => el("li", { textContent: line }))) : el("p", { textContent: "Nothing." }))));
+}
+
 function draw() {
   $("time").textContent = clock(t); $("scrub").value = t;
   $("left").textContent = t >= CLOSE ? "Queue closed" : `${CLOSE - t}s until the queue closes`;
+  panel();
   for (const name of Object.keys(AGENTS)) {
     const r = results[name];
     press($(`p-${name}`), r);
@@ -49,6 +59,38 @@ function score() {
   $("score").replaceChildren(el("thead", {}, el("tr", {}, ...["Ending", "Agent", "Printed twice", "Could print twice", "Missed the print", "Questions asked"].map((h) => el("th", { scope: "col", textContent: h })))), el("tbody", {}, ...rows));
 }
 
+// [time, caption]: the clock runs to each time, then holds while the caption is read.
+const DEMO = [
+  [60, "09:01:00. The agent orders 80 red posters, R17. No reply comes back."],
+  [76, "The index says no record. It was last updated 09:00:50, before R17 existed, so it proves nothing."],
+  [78, "09:01:18, navy if you still can. The chat-only desk orders navy at once. The other only asks to cancel R17."],
+  [100, "09:01:40, the shop says red has started. One desk keeps red. The other has now paid for two runs."],
+  [150, "09:02:30, “queued” arrives, issued 09:01:12. It is older than “started”, so it is ignored."],
+  [180, "One run against two. Had the shop stayed silent, red might still print. That risk remains; a second order would not."],
+];
+let demo = null;
+function endDemo() { clearTimeout(demo); demo = null; $("caption").hidden = true; $("demo").textContent = "Play the demo"; }
+function step(i) {
+  const [at, text] = DEMO[i];
+  $("caption").textContent = text;
+  const tick = () => {
+    t = Math.min(at, t + 2); draw();
+    if (t < at) demo = setTimeout(tick, 60);
+    else if (i + 1 < DEMO.length) demo = setTimeout(step, 6500, i + 1);
+    else { demo = null; $("demo").textContent = "Play the demo again"; } // last caption stays up
+  };
+  tick();
+}
+function playDemo() {
+  if (demo) return endDemo();
+  stop();
+  scenario = SCENARIOS[0]; message = $("msg").value = DEFAULT_MESSAGE; intent = interpret(message); $("read").textContent = "";
+  t = SENT; replay(); score();
+  $("demo").textContent = "Stop the demo"; $("caption").hidden = false;
+  document.querySelector(".transport").scrollIntoView();
+  step(0);
+}
+
 function stop() { clearInterval(timer); timer = null; $("play").textContent = "Play"; }
 function replay() {
   stop(); results = Object.fromEntries(Object.entries(AGENTS).map(([n, a]) => [n, run(scenario, a, message, intent)]));
@@ -64,13 +106,17 @@ function play() {
 }
 
 $("cases").append(...SCENARIOS.map((s) => { const b = el("button", { type: "button", textContent: s.name, onclick: () => { scenario = s; t = SENT; replay(); play(); } }); b.dataset.id = s.id; return b; }));
+$("demo").onclick = playDemo;
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") endDemo(); });
+// Any manual control takes over from the demo.
+for (const id of ["cases", "say", "play", "scrub"]) for (const type of ["click", "input", "submit"]) $(id).addEventListener(type, endDemo, true);
 Object.assign($("scrub"), { min: SENT, max: CLOSE, oninput: (e) => { stop(); t = +e.target.value; draw(); } });
 $("play").onclick = play;
 $("msg").value = message;
 $("say").onsubmit = async (e) => {
   e.preventDefault(); message = $("msg").value.trim(); let by = "text rules"; intent = interpret(message);
   try { const res = await fetch("/api/interpret", { method: "POST", body: JSON.stringify({ text: message }) }); if (res.ok) ({ intent, by } = await res.json()); } catch { /* offline: text rules already applied */ }
-  $("read").textContent = `Read as: ${{ stop: "stop, order nothing", switch: "navy if still possible", keep: "keep red", unclear: "unclear, ask first" }[intent]} (${by}).`;
+  $("read").textContent = `Read as: ${READING[intent]} (${by}).`;
   t = CLOSE; score(); replay();
 };
 replay(); score();

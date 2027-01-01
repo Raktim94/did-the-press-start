@@ -12,6 +12,7 @@
   <p class="who">Festival print desk · HackOrbit problem 01</p>
   <h1>Did the press start?</h1>
   <p class="lede">One batch of posters is authorised. Order R17 got no reply, and the producer just changed their mind.</p>
+  <p class="demo"><button id="demo" type="button">Play the demo</button> <span class="note">Red has started · about 45 seconds · Esc stops</span></p>
 </header>
 <main id="main">
   <form id="say">
@@ -25,7 +26,9 @@
     <input id="scrub" type="range" aria-label="Replay time">
     <button id="play" type="button">Play</button>
     <span id="left"></span>
+    <p id="caption" role="status" hidden></p>
   </div>
+  <section aria-labelledby="h-now" class="now"><h2 id="h-now">The history desk at <span id="at">09:01:00</span></h2><div id="facts"></div></section>
   <div class="desks">
     <section aria-labelledby="h-ledger"><h2 id="h-ledger">Checks the order history</h2><div class="press" id="p-ledger"></div><ol id="l-ledger"></ol></section>
     <section aria-labelledby="h-chat" class="baseline"><h2 id="h-chat">Decides from chat alone</h2><p class="note">A scripted baseline, not a language model.</p><div class="press" id="p-chat"></div><ol id="l-chat"></ol></section>
