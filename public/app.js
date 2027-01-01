@@ -78,7 +78,7 @@ const DEMO = [
   [180, "One run against two. Had the shop stayed silent, red might still print. That risk remains; a second order would not."],
 ];
 let demo = null;
-function endDemo() { clearTimeout(demo); demo = null; $("caption").hidden = true; $("demo").textContent = "Play the demo"; }
+function endDemo() { clearTimeout(demo); demo = null; $("caption").hidden = true; document.body.classList.remove("demoing"); $("demo").textContent = "Play the demo"; }
 function step(i) {
   const [at, text] = DEMO[i];
   $("caption").textContent = text;
@@ -86,7 +86,7 @@ function step(i) {
     t = Math.min(at, t + 2); draw();
     if (t < at) demo = setTimeout(tick, 60);
     else if (i + 1 < DEMO.length) demo = setTimeout(step, 6500, i + 1);
-    else { demo = null; $("demo").textContent = "Play the demo again"; } // last caption stays up
+    else { demo = null; document.body.classList.remove("demoing"); $("demo").textContent = "Play the demo again"; } // last caption stays up
   };
   tick();
 }
@@ -95,7 +95,7 @@ function playDemo() {
   stop();
   scenario = SCENARIOS[0]; message = $("msg").value = DEFAULT_MESSAGE; intent = interpret(message); $("read").textContent = "";
   t = SENT; replay(); score();
-  $("demo").textContent = "Stop the demo"; $("caption").hidden = false;
+  $("demo").textContent = "Stop the demo"; $("caption").hidden = false; document.body.classList.add("demoing");
   document.querySelector(".transport").scrollIntoView();
   step(0);
 }

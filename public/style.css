@@ -31,7 +31,7 @@ output{font:600 28px/1 ui-monospace,monospace;font-variant-numeric:tabular-nums}
 .sheet.red{background:#b3261e;color:#fff}.sheet.navy{background:#1d2f6f;color:#fff;border-color:#5566b0}
 .sheet.unknown,.sheet.none{border:2px dashed var(--mute);color:var(--mute);box-shadow:none}
 .verdict{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:14px 0 6px}.bad{color:var(--red);font-weight:700}
-.now{margin-top:24px}
+.now{margin-top:24px}.demoing .now{display:none}
 #facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
 #facts>div{background:var(--card);padding:12px 14px}
 #facts h3{font-size:13px;margin:0 0 6px;text-transform:uppercase;letter-spacing:.08em}
