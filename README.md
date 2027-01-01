@@ -6,7 +6,7 @@ HackOrbit, problem statement 01 (autonomous agents: tool use and recovery). By [
 
 [![tests](https://github.com/Raktim94/did-the-press-start/actions/workflows/ci.yml/badge.svg)](https://github.com/Raktim94/did-the-press-start/actions/workflows/ci.yml)
 
-**Live:** [press.nodedrdev.com](https://press.nodedrdev.com) · [2-minute demo script](DEMO.md)
+**Live:** [press.nodedrdev.com](https://press.nodedrdev.com) · [demo video](https://youtu.be/FuvMJnMMU1k) · [2-minute demo script](DEMO.md)
 
 ## Run it
 
