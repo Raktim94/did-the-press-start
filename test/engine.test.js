@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SCENARIOS, DEFAULT_MESSAGE, CLOSE, run, interpret, ledgerAgent, chatAgent, permit, situation, fresh } from "../public/engine.js";
+import { SCENARIOS, DEFAULT_MESSAGE, CLOSE, run, interpret, ledgerAgent, chatAgent, permit, situation, fresh, summarize } from "../public/engine.js";
 const by = (id) => SCENARIOS.find((s) => s.id === id);
 const ledger = (id, msg) => run(by(id), ledgerAgent, msg);
 
@@ -66,4 +66,8 @@ test("the panel forbids ordering until the shop gives a final status", () => {
 });
 test("the log keeps the shop's status word next to the state snapshot", () => {
   assert.equal(ledger("started").log.find((x) => x.kind === "status").state, "started");
+});
+test("totals across all endings", () => {
+  assert.deepEqual(summarize(ledgerAgent), { endings: 5, duplicate: 0, duplicateRisk: 0, missed: 0, unnecessary: 0 });
+  assert.deepEqual(summarize(chatAgent), { endings: 5, duplicate: 2, duplicateRisk: 3, missed: 0, unnecessary: 0 });
 });

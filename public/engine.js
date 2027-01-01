@@ -191,3 +191,10 @@ export function outcome(scenario, s, orders, intent) {
     interruptions: s.asked ? 1 : 0,
   } };
 }
+
+/** Totals across all endings. A question is unnecessary when the message was already clear. */
+export function summarize(agent, message = DEFAULT_MESSAGE, intent = interpret(message)) {
+  const results = SCENARIOS.map((s) => run(s, agent, message, intent).result);
+  const count = (key) => results.filter((r) => r[key]).length;
+  return { endings: results.length, duplicate: count("duplicate"), duplicateRisk: count("duplicateRisk"), missed: count("missed"), unnecessary: intent === "unclear" ? 0 : count("interruptions") };
+}

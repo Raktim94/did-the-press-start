@@ -41,7 +41,7 @@ output{font:600 28px/1 ui-monospace,monospace;font-variant-numeric:tabular-nums}
 ol{list-style:none;margin:0;padding:0}ol li{display:grid;grid-template-columns:72px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 li p{margin:0}time{font:13px/1.9 ui-monospace,monospace;color:var(--mute)}.in{color:var(--mute)}
 .act{margin-top:4px;font-weight:600}.act.order{color:var(--navy)}
-.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;background:var(--card)}
+.scroll{overflow-x:auto}#totals{margin-bottom:20px;font-size:16px}#totals td{font-variant-numeric:tabular-nums}table{border-collapse:collapse;width:100%;font-size:14px;background:var(--card)}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}tr.second td{color:var(--mute)}tr.second td.bad{color:var(--red)}
 .model{margin-bottom:40px}.model h3{font-size:16px;margin:20px 0 6px}.model ul{margin:0 0 10px;padding-left:18px}.model li{display:list-item;border:0;padding:0}
 #live{margin:4px 0}#live:disabled{opacity:.6;cursor:wait}

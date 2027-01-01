@@ -1,4 +1,4 @@
-import { SCENARIOS, DEFAULT_MESSAGE, SENT, CLOSE, clock, run, interpret, ledgerAgent, chatAgent, situation, READING } from "./engine.js";
+import { SCENARIOS, DEFAULT_MESSAGE, SENT, CLOSE, clock, run, interpret, ledgerAgent, chatAgent, situation, READING, summarize } from "./engine.js";
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(Boolean)); return n; };
 const AGENTS = { ledger: ledgerAgent, chat: chatAgent };
@@ -49,7 +49,16 @@ function draw() {
   }
 }
 
+const METRICS = { duplicate: "Duplicate runs", duplicateRisk: "Endings that could print twice", missed: "Missed prints", unnecessary: "Unnecessary questions" };
+function totals() {
+  const [history, chat] = [ledgerAgent, chatAgent].map((a) => summarize(a, message, intent));
+  const cell = (r, key) => el("td", { className: r[key] ? "bad" : "", textContent: `${r[key]} of ${r.endings}` });
+  $("totals").replaceChildren(el("thead", {}, el("tr", {}, ...["Across all endings", "History", "Chat only"].map((h) => el("th", { scope: "col", textContent: h })))),
+    el("tbody", {}, ...Object.entries(METRICS).map(([key, label]) => el("tr", {}, el("th", { scope: "row", textContent: label }), cell(history, key), cell(chat, key)))));
+}
+
 function score() {
+  totals();
   const yes = (v) => el("td", { className: v ? "bad" : "", textContent: v ? "Yes" : "No" });
   const rows = SCENARIOS.flatMap((s) => Object.entries(AGENTS).map(([name, agent], i) => {
     const r = run(s, agent, message, intent).result;
