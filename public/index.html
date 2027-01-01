@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Did the press start?</title>
+<meta name="description" content="A print-desk agent that honours a last-minute colour change without ordering twice.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the replay</a>
+<header>
+  <p class="who">Festival print desk · HackOrbit problem 01</p>
+  <h1>Did the press start?</h1>
+  <p class="lede">One batch of posters is authorised. Order R17 got no reply, and the producer just changed their mind.</p>
+</header>
+<main id="main">
+  <form id="say">
+    <label for="msg">Producer's message at 09:01:18</label>
+    <div class="row"><input id="msg" maxlength="300" required><button>Send</button></div>
+    <p id="read" role="status"></p>
+  </form>
+  <div id="cases" role="group" aria-label="What the shop does"></div>
+  <div class="transport">
+    <output id="time">09:01:00</output>
+    <input id="scrub" type="range" aria-label="Replay time">
+    <button id="play" type="button">Play</button>
+    <span id="left"></span>
+  </div>
+  <div class="desks">
+    <section aria-labelledby="h-ledger"><h2 id="h-ledger">Checks the order history</h2><div class="press" id="p-ledger"></div><ol id="l-ledger"></ol></section>
+    <section aria-labelledby="h-chat" class="baseline"><h2 id="h-chat">Decides from chat alone</h2><p class="note">A scripted baseline, not a language model.</p><div class="press" id="p-chat"></div><ol id="l-chat"></ol></section>
+  </div>
+  <section aria-labelledby="h-score"><h2 id="h-score">All five endings, same message</h2><div class="scroll"><table id="score"></table></div>
+    <p class="note">If the shop stays silent, red may still print. No agent can remove that risk; it can only avoid adding a second run.</p></section>
+</main>
+<footer>Simulated queue. No real orders or payments. Built by <a href="https://raktimranjit.com">Raktim Ranjit</a>.</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
